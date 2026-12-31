@@ -4,7 +4,10 @@ import bpy, math, os, sys, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lib
 importlib.reload(lib)
-from lib import prism, box, cyl, pcyl, solid_wall, Y, flush
+from lib import prism, box, cyl, pcyl, solid_wall, Y, flush, rbox, lathe, ring, loft, curtain, picture, rug
+import details
+importlib.reload(details)
+from details import *
 
 K = (21.0 - 15.1667) / 35.0                      # 2:12 roof slope
 zr = lambda x, y: 21.0 - y * K                   # house roof underside (high at front)
@@ -201,10 +204,17 @@ def can(x, fy, z):
 
 
 # ---------------------------------------------------------------- site
-prism("grass", -160, 250, -150, 200, -0.6, -0.5, True, skip="b")
+prism("grass", -115, 205, -142, 178, -0.6, -0.5, False, skip="bnsew")   # baked lawn; the viewer continues it outward
+prism("colonly", -160, 250, -150, 200, -0.6, -0.5, True)
+bed_plants(52.2, 88.8, -3.2, 0)                                       # planting beds, studio front and house ends
+bed_plants(-3.2, 0, 0.5, 34.5)
+bed_plants(0.2, 27.0, -10.6, -8.1)
+bed_plants(31.8, 39.8, -10.6, -8.1)
 prism("gravel", 74, 92, 38.5, 200, -0.5, -0.47, True, skip="b")        # drive to garage doors
 prism("gravel", 52, 92, 35, 38.5, -0.5, -0.47, True, skip="b")         # apron at rear doors
 prism("concrete_ext", 27.4, 31.4, -60, -8, -0.5, -0.45, True, skip="b")  # front walk
+
+landscaping()
 
 # ---------------------------------------------------------------- slabs & floors
 prism("concrete_ext", 0, 40, 0, 35, -1.33, 0, True)                 # house slab
@@ -420,63 +430,41 @@ box("quartz", 27.94, 32.2, 7.64, 14.76, 2.88, 3.0, True)
 fronts("w", 7.7, 14.7, 28.0, 0, 2.88, "base")
 for fy in (9.3, 11.1, 12.9):                           # bar stool footprints (models placed in furnish.py)
     pcyl("colonly", 32.9, fy, 0, 2.5, 0.8, 8)
-for fy in (9.0, 11.2, 13.4):                           # pendant downrods; shades come from furnish.py
-    pcyl("black", 30.05, fy, 11.4, zr(0, Y(fy)) - 0.12, 0.025, 6, False)
+for fy in (9.0, 11.2, 13.4):                           # opal glass globe pendants on brass rods
+    globe_pendant(30.05, fy, 6.95, zr(0, Y(fy)) - 0.12)
 
 # ---------------------------------------------------------------- living room
-box("rug", 30.0, 38.8, 20.4, 30.8, 0.02, 0.04, False)
-box("colonly", 30.25, 32.95, 22.6, 28.6, 0, 2.3)              # sofa footprint
-box("colonly", 33.6, 35.6, 23.6, 27.6, 0, 1.3)                # coffee table footprint
-box("colonly", 34.6, 37.4, 20.2, 23.0, 0, 3.0)                # lounge chair footprint
-box("walnut", 37.6, 39.15, 21.8, 30.0, 0, 2.0, True)           # media console
+rug("rug", 30.4, 37.4, 20.6, 31.4, 0.02)
+sofa(29.9, 33.2, 21.9, 30.1)
+box("colonly", 33.9, 35.9, 24.0, 28.0, 0, 1.3)                # coffee table footprint
+box("colonly", 34.2, 37.2, 18.0, 21.2, 0, 3.0)                # lounge chair footprint
+box("colonly", 37.4, 39.2, 21.9, 30.1, 0, 2.3)                # media console footprint
+drapes("x", 32.4, 36.9, 2, 7, 0.75, 1)
+drapes("x", 4.0, 8.5, 2, 7, 0.75, 1)
+drapes("x", 3.6, 8.0, 2, 7, 34.25, -1)
+drapes("y", 5.5, 9.9, 2, 7, 0.75, 1)
+picture("e", 23.0, 25.6, 10.3, 3.6, 6.6, "art3")
 box("black", 38.95, 39.2, 23.55, 28.25, 4.15, 6.95, False)      # 65-inch TV, wall mounted
 box("screen", 38.93, 38.95, 23.62, 28.18, 4.22, 6.88, False)
 pcyl("colonly", 38.3, 31.8, 0, 2.8, 1.1, 8)                   # potted plant footprint
 
 # ---------------------------------------------------------------- bedrooms
-def bed(x0, x1, fy0, fy1, head_side):
-    """Bed with headboard on head_side ('w' or 'n')."""
-    box("walnut", x0, x1, fy0, fy1, 0, 1.2, True)
-    box("linen", x0 + 0.1, x1 - 0.1, fy0 + 0.1, fy1 - 0.1, 1.2, 2.0, True)
-    if head_side == "w":
-        box("navy", x0 + 2.0, x1 + 0.05, fy0 + 0.05, fy1 - 0.05, 2.0, 2.15, False)   # duvet fold
-        box("walnut", x0 - 0.2, x0, fy0 - 0.2, fy1 + 0.2, 0, 4.2, True)
-        for f in (fy0 + 0.6, fy0 + (fy1 - fy0) / 2 + 0.2):
-            box("linen", x0 + 0.2, x0 + 1.4, f, f + (fy1 - fy0) / 2 - 0.8, 2.0, 2.5, False)
-    else:
-        box("navy", x0 - 0.05, x1 + 0.05, fy0 + 2.0, fy1 + 0.05, 2.0, 2.15, False)
-        box("walnut", x0 - 0.2, x1 + 0.2, fy0 - 0.2, fy0, 0, 4.2, True)
-        for f in (x0 + 0.6, x0 + (x1 - x0) / 2 + 0.2):
-            box("linen", f, f + (x1 - x0) / 2 - 0.8, fy0 + 0.2, fy0 + 1.4, 2.0, 2.5, False)
-
-
-def nightstand(x0, x1, fy0, fy1):
-    box("walnut", x0, x1, fy0, fy1, 0, 2.1, True)
-    pcyl("linen", (x0 + x1) / 2, (fy0 + fy1) / 2, 2.1, 3.3, 0.35, 12, False)
-
-
-bed(1.0, 8.0, 4.4, 11.0, "w")                     # master: king, head on west wall
-nightstand(T, 2.2, 2.4, 4.0)
+bed(1.1, 8.0, 4.5, 10.9, "w")                     # master: king, head on west wall
+nightstand(T, 2.2, 2.65, 4.1)
 nightstand(T, 2.2, 11.4, 13.0)
-box("rug", 3.0, 10.5, 3.0, 12.4, 0.02, 0.04, False)
-box("walnut", 12.5, 14.75, 1.2, 6.0, 0, 3.2, True)  # dresser
+rug("rug2", 3.2, 10.6, 2.6, 12.8, 0.02)
+picture("s", 9.2, 11.6, 0.75, 3.7, 6.5, "art2")
+dresser(13.0, 14.75, 1.2, 6.4)
+picture("w", 2.3, 5.3, 14.8, 3.9, 7.0, "art1")
+rug("rug", 2.2, 9.4, 25.6, 31.4, 0.02)
+picture("w", 26.0, 28.6, 14.7, 3.6, 6.6, "art2")  # dresser
 bed(2.9, 8.5, 22.75, 29.6, "n")                   # bedroom 2: queen, head on north
-nightstand(1.0, 2.6, 22.6, 24.2)
-nightstand(8.8, 10.4, 22.6, 24.2)
+nightstand(0.95, 2.45, 22.75, 24.1, "s")
+nightstand(8.95, 10.25, 22.75, 24.1, "s")
 for (x0, x1, fy0, fy1) in ((0.8, 9.9, 16.7, 18.2), (15.3, 21.0, 32.6, 34.2)):   # closet shelves
     box("trim", x0, x1, fy0, fy1, 5.4, 5.5, False)
 
 # ---------------------------------------------------------------- bathrooms & mech
-def toilet(x, fy, facing):
-    dx, dy = {"s": (0, 1), "n": (0, -1), "w": (-1, 0), "e": (1, 0)}[facing]
-    tx, ty = x - dx * 0.9, fy - dy * 0.9
-    pcyl("porcelain", x, fy, 0, 1.3, 0.62, 18)
-    if dx == 0:
-        box("porcelain", tx - 0.85, tx + 0.85, ty - 0.35, ty + 0.35, 1.3, 2.6, True)
-    else:
-        box("porcelain", tx - 0.35, tx + 0.35, ty - 0.85, ty + 0.85, 1.3, 2.6, True)
-
-
 def vanity(x0, x1, fy0, fy1, sinks, mirror_side, face=None):
     box("walnut", x0, x1, fy0, fy1, 0, 2.85, True)
     if face == "n":
@@ -485,19 +473,33 @@ def vanity(x0, x1, fy0, fy1, sinks, mirror_side, face=None):
         fronts(face, fy0, fy1, x1 if face == "e" else x0, 0, 2.85, "base", "walnut", n=2)
     box("quartz", x0, x1, fy0, fy1, 2.85, 3.0, True)
     for (sx, sf) in sinks:
-        pcyl("porcelain", sx, sf, 3.0, 3.35, 0.65, 20)
-        fx, ff = {"n": (sx, sf - 0.7), "s": (sx, sf + 0.7), "e": (sx + 0.6, sf), "w": (sx - 0.6, sf)}.get(mirror_side, (sx - 0.6, sf))
-        pcyl("steel", fx, ff, 3.0, 3.9, 0.05, 8, False)
+        vessel_sink(sx, sf, 3.0)
+        d = {"n": (0, -1), "s": (0, 1), "e": (1, 0), "w": (-1, 0)}.get(mirror_side, (-1, 0))
+        tap(sx + d[0] * .68, sf + d[1] * .68, 3.0, -d[0], -d[1])
     if mirror_side == "s":
-        box("mirror", x0 + 0.3, x1 - 0.3, fy1, fy1 + 0.04, 4.0, 7.0, False)
+        box("mirror", x0 + 0.3, x1 - 0.3, fy1 - 0.05, fy1 - 0.01, 4.1, 6.9, False)
+        for (a, b, c, d) in ((x0 + .24, x1 - .24, 6.9, 6.96), (x0 + .24, x1 - .24, 4.04, 4.1), (x0 + .24, x0 + .3, 4.1, 6.9), (x1 - .3, x1 - .24, 4.1, 6.9)):
+            box("black", a, b, fy1 - .09, fy1, c, d, False)
     elif mirror_side == "n":
         box("mirror", x0 + 0.3, x1 - 0.3, fy0 - 0.04, fy0, 4.0, 7.0, False)
     elif mirror_side == "e":
-        box("mirror", x1, x1 + 0.04, fy0 + 0.3, fy1 - 0.3, 4.0, 7.0, False)
+        box("mirror", x1 - 0.05, x1 - 0.01, fy0 + 0.3, fy1 - 0.3, 4.1, 6.9, False)
+        for (a, b, c, d) in ((fy0 + .24, fy1 - .24, 6.9, 6.96), (fy0 + .24, fy1 - .24, 4.04, 4.1), (fy0 + .24, fy0 + .3, 4.1, 6.9), (fy1 - .3, fy1 - .24, 4.1, 6.9)):
+            box("black", x1 - .09, x1, a, b, c, d, False)
 
 
 toilet(16.85, 6.2, "s")
-box("porcelain", 18.6, 21.08, 5.0, 9.6, 0, 1.9, True)          # tub
+tub(18.55, 20.95, 5.0, 10.4)
+box("bathtile", 21.04, 21.08, 4.75, 11.0, 0.04, 8.9, False)      # tiled tub wall
+box("bathtile", 15.3, 21.08, 4.75, 4.79, 0.04, 8.9, False)
+vanity_light("x", 16.0, 20.4, 16.3, 7.35, -1)
+rug("rug", 16.6, 19.6, 11.6, 13.7, 0.04)
+towel_bar(15.7, 17.9, 4.79, 5.4, 1)
+box("bathtile", 15.25, 15.29, 26.8, 29.9, 0.12, 8.9, False)      # tiled shower walls
+box("bathtile", 21.04, 21.08, 26.8, 29.9, 0.12, 8.9, False)
+box("bathtile", 15.25, 21.08, 29.86, 29.9, 0.12, 8.9, False)
+vanity_light("y", 21.3, 23.7, 21.08, 7.35, -1)
+rug("rug2", 16.4, 18.9, 23.4, 26.2, 0.04)
 vanity(15.3, 21.08, 14.5, 16.3, [(16.9, 15.3), (19.5, 15.3)], "s", face="n")
 vanity(19.2, 21.08, 21.0, 24.0, [(20.1, 22.5)], "e", face="w")
 toilet(19.8, 25.5, "w")
@@ -508,14 +510,12 @@ pcyl("porcelain", 18.15, 3.7, 0, 5.0, 0.75)                     # water heater
 box("steel", 15.5, 16.8, 1.0, 3.6, 0, 5.5, True)                # furnace
 
 # ---------------------------------------------------------------- loft furnishing
-box("rug", 4.0, 16.0, 6.0, 16.0, 10.333, 10.35, False)
+rug("rug2", 4.4, 14.6, 3.6, 12.6, 10.333)
 box("colonly", 5.8, 11.7, 3.25, 5.95, 10.333, 12.7)            # loft sofa footprint
 box("colonly", 6.8, 10.7, 7.5, 9.5, 10.333, 11.7)              # loft coffee table
 box("colonly", 13.0, 16.0, 7.1, 9.9, 10.333, 13.3)             # loft arm chair
 box("colonly", 11.1, 14.1, 10.1, 12.9, 0, 3.3)                 # master bedroom arm chair
-box("walnut", T, 2.0, 18.5, 28.0, 10.333, 16.3, True)           # bookshelf wall
-for z in (11.5, 12.8, 14.1, 15.4):
-    box("linen", 1.0, 2.05, 18.8, 27.7, z, z + 0.7, False)
+bookshelf(T, 2.05, 17.6, 28.4, 10.333, 6.6)
 box("walnut", 12.0, 18.0, 30.5, 33.0, 12.75, 12.9, True)        # desk under front windows
 for (dx, df) in ((12.2, 30.7), (17.8, 30.7), (12.2, 32.8), (17.8, 32.8)):
     box("black", dx - 0.05, dx + 0.05, df - 0.05, df + 0.05, 10.333, 12.75, False)
@@ -537,6 +537,8 @@ prism("roof", -0.55, 40.55, -8.55, 0, lambda x, y: zp(x, y) + 0.28, lambda x, y:
 prism("trim", -0.6, 40.6, -8.65, -8.5, lambda x, y: zp(x, y) - 0.15, lambda x, y: zp(x, y) + 0.4, False)
 for x in (6.5, 33.5):
     can(x, 39.0, zp(0, -4.0) - 0.01)
+
+box("book_a", 27.9, 30.8, 35.3, 37.0, -0.08, -0.04, False)           # doormat
 
 # ---------------------------------------------------------------- breezeway
 ext_walls(40, 51.625, 17.0, 32.3, zb, {

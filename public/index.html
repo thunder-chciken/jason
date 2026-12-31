@@ -28,7 +28,7 @@
   html, body { height: 100%; margin: 0; }
   body { background: var(--steel); color: var(--fg); font-family: var(--body); overflow: hidden; }
   #app { position: fixed; inset: 0; }
-  canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; }
+  canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: grab; filter: contrast(1.06) saturate(1.1); }
   canvas#view.dragging { cursor: grabbing; }
   canvas#view.floor { cursor: pointer; }
   #fade { position: absolute; inset: 0; background: #0e1316; opacity: 0; pointer-events: none; transition: opacity .32s ease; z-index: 4; }
@@ -235,9 +235,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GroundedSkybox } from "three/addons/objects/GroundedSkybox.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { MeshBVH, acceleratedRaycast } from "three-mesh-bvh";
 
-const MODEL_DIR = "m/b0d0b0c3d1/";                                           // rewritten to a per-build folder on deploy
+const MODEL_DIR = "m/8f7c8da5a8/";                                           // rewritten to a per-build folder on deploy
 const F = 0.3048;                                                     // feet -> meters
 const P = (x, fy, z = 0) => new THREE.Vector3(x * F, z * F, -(35 - fy) * F);   // plan feet -> world
 const EYE = 1.62, RADIUS = 0.26, STEP = 0.38;
@@ -262,22 +267,22 @@ const ROOMS = [
   { n: "Half Bath", r: [52.4, 57.3, 27.2, 34.25] },
   { n: "Pottery Studio", r: [51.6, 74.4, 0.75, 34.25] },
   { n: "Garage", r: [74.4, 89.6, 0.75, 34.25] },
-  { n: "Front Porch", r: [0, 40.5, 35, 43.5] },
+  { n: "Front Porch", r: [0, 40.5, 35, 54] },
 ];
 const LOFT = { n: "Loft", r: [0.75, 26.3, 0.75, 34.25] };
 
 const SPOTS = [
-  { n: "Front Porch", p: [29.3, 42.6], yaw: 0.12, t: "A 40-foot covered porch on 8×8 cedar posts runs the full front of the house." },
-  { n: "Living Room", p: [37.6, 33.2], yaw: 0.62, t: "The ceiling vaults up to 21 feet, with the loft and stair open above." },
+  { n: "Front Porch", p: [24, 52], yaw: -0.3, pitch: 0.02, t: "A 40-foot covered porch on 8×8 cedar posts runs the full front of the house." },
+  { n: "Living Room", p: [37.4, 33.0], yaw: 0.62, t: "The ceiling vaults up to 21 feet, with the loft and stair open above." },
   { n: "Kitchen", p: [37.3, 16.0], yaw: 1.0, t: "An L-shaped kitchen with a pantry wall and an island that seats three." },
-  { n: "Master Bedroom", p: [13.2, 14.6], yaw: 1.2, t: "The rear bedroom has a walk-in closet and its own bath." },
-  { n: "Master Bath", p: [18.0, 12.9], yaw: 0, pitch: -0.15, t: "Double vanity and a soaking tub." },
-  { n: "Bedroom 2", p: [12.4, 27.8], yaw: 1.5, t: "The front bedroom has its own closet and sits next to the hall bath." },
-  { n: "Hall Bath", p: [17.2, 22.2], yaw: Math.PI, pitch: -0.15, t: "Walk-in shower and a single vanity." },
-  { n: "Loft", p: [19.0, 12.0], z: 10.333, yaw: 0.95, pitch: -0.15, t: "933 square feet of loft that looks over the living room and kitchen." },
-  { n: "Breezeway", p: [42.6, 12.2], yaw: -1.57, t: "An enclosed breezeway with laundry links the house to the studio." },
-  { n: "Pottery Studio", p: [62.0, 30.5], yaw: 0.25, t: "807 square feet with a 16-foot overhead door, a utility sink and a half bath." },
-  { n: "Garage", p: [81.5, 27.0], yaw: 0, t: "539 square feet with a 10-foot overhead door." },
+  { n: "Master Bedroom", p: [13.2, 14.6], yaw: 1.0, pitch: -0.08, t: "The rear bedroom has a walk-in closet and its own bath." },
+  { n: "Master Bath", p: [16.5, 13.7], yaw: -0.3, pitch: -0.2, t: "Double vanity and a soaking tub." },
+  { n: "Bedroom 2", p: [12.4, 31.8], yaw: 0.95, pitch: -0.1, t: "The front bedroom has its own closet and sits next to the hall bath." },
+  { n: "Hall Bath", p: [18.0, 26.4], yaw: -0.75, pitch: -0.15, t: "Walk-in shower and a single vanity." },
+  { n: "Loft", p: [4.2, 30.6], z: 10.333, yaw: -0.6, pitch: -0.1, t: "933 square feet of loft that looks over the living room and kitchen." },
+  { n: "Breezeway", p: [44.8, 16.0], yaw: 0.1, t: "An enclosed breezeway with laundry links the house to the studio." },
+  { n: "Pottery Studio", p: [63.5, 31.5], yaw: 0.3, t: "807 square feet with a 16-foot overhead door, a utility sink and a half bath." },
+  { n: "Garage", p: [86.5, 30.5], yaw: 0.5, pitch: -0.08, t: "539 square feet with a 10-foot overhead door." },
 ];
 
 // ------------------------------------------------------------ renderer & scene
@@ -292,12 +297,13 @@ const GPU_NAME = (() => {
 })();
 const SOFTWARE = /SwiftShader|Basic Render|llvmpipe|Software/i.test(GPU_NAME);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SOFTWARE, powerPreference: "high-performance" });
+const LITE = touch || SOFTWARE || renderer.capabilities.maxTextureSize < 8192;       // phones get half-size light maps and sky
 const MAX_RATIO = Math.min(window.devicePixelRatio, touch ? 1.5 : 2);
 let ratio = SOFTWARE ? 0.55 : MAX_RATIO;
 renderer.setPixelRatio(ratio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.AgXToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.5;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbcd0e0);
@@ -311,24 +317,28 @@ const manager = new THREE.LoadingManager();
 manager.onProgress = (_url, done, total) => { $("prog").style.width = Math.round((done / total) * 100) + "%"; };
 const texLoader = new THREE.TextureLoader(manager);
 
+const SUN = new THREE.Vector3(), LAWN = new THREE.Color();
+const sunlit = [];
 async function boot() {
   const bake = await (await fetch(MODEL_DIR + "bake.json")).json();
-  const rot = THREE.MathUtils.degToRad(bake.sky_rotation_deg) + Math.PI;
+  const sd = bake.sun_dir;
+  SUN.set(sd[0], sd[2], -sd[1]);
+  const rot = (bake.sun_u - 0.5) * 2 * Math.PI - Math.atan2(SUN.z, SUN.x);          // line the photo's sun up with the baked sun
+  LAWN.fromArray(bake.groups.LM_site.mean);
   const lightmaps = {};
   for (const [g, info] of Object.entries(bake.groups)) {
-    const t = texLoader.load(MODEL_DIR + info.file);
+    const t = texLoader.load(MODEL_DIR + (LITE ? info.file.replace(".jpg", "_s.jpg") : info.file));
     t.flipY = false;
     t.colorSpace = THREE.SRGBColorSpace;
     t.channel = 1;
     lightmaps[g] = t;
   }
-  texLoader.load(MODEL_DIR + "sky.jpg", (t) => {
+  texLoader.load(MODEL_DIR + (LITE ? "sky_s.jpg" : "sky.jpg"), (t) => {
     t.mapping = THREE.EquirectangularReflectionMapping;
     t.colorSpace = THREE.SRGBColorSpace;
     scene.background = t;
     scene.backgroundRotation.y = rot;
-    scene.environment = pmrem.fromEquirectangular(t).texture;
-    scene.environmentRotation.y = rot;
+    t.anisotropy = 4;
     // Project the photographed farm onto a ground dome so the lawn, trees and fields sit at real scale.
     const CAPTURE_HEIGHT = 1.7, groundY = -0.5 * F;
     const sky = new GroundedSkybox(t, CAPTURE_HEIGHT, 260);
@@ -340,7 +350,7 @@ async function boot() {
 
   const loader = new GLTFLoader(manager);
   loader.setMeshoptDecoder(MeshoptDecoder);
-  loader.load(MODEL_DIR + "mehnert.json", (gltf) => {
+  loader.load(MODEL_DIR + "mehnert.gltf", (gltf) => {
     const root = gltf.scene;
     root.updateMatrixWorld(true);
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -361,22 +371,29 @@ async function boot() {
         if (m.transmission > 0 || /glass/i.test(m.name) || group === "NOLM_glass") {
           m.transmission = 0;
           m.transparent = true;
-          m.opacity = Math.min(m.opacity, 0.22);
+          
           m.depthWrite = false;
-          m.envMapIntensity = 1.2;
+          m.envMapIntensity = 0.9;
+          if (group === "NOLM_glass") m.opacity = 0.1;
+          if (group === "NOLM_glass_frost") m.opacity = 0.75;
         }
         if (lightmaps[group]) {
           m.lightMap = lightmaps[group];
           m.lightMapIntensity = lmIntensity;
-          m.envMapIntensity = 0.15;
-          if (/^(grass|gravel)/.test(m.name)) fadeOut(m, 34, 47);
-          if (/^grass/.test(m.name) && m.map) addOuterLawn(m.map);
+          m.envMapIntensity = 1;
         }
-        if (group === "NOLM_light") { m.emissiveIntensity = 3; }
-        if (group === "NOLM_mirror") { m.envMapIntensity = 1.0; }
+        if (group === "NOLM_light") m.emissiveIntensity = 3;
+        if (group === "NOLM_opal") m.emissiveIntensity = 1.35;
+        if (group === "NOLM_mirror") o.visible = false;                              // drawn as real reflections below
+        (OUTDOOR.test(group) || group === "NOLM_glass" || group === "NOLM_glass_frost" ? outMats : roomMats).add(m);
+        if (lightmaps[group]) reflective(m);
+        if (/^(grass|gravel)/.test(m.name)) fadeOut(m, 34, 47);
+        if (/^grass/.test(m.name) && m.map) addOuterLawn(m.map);
       }
     });
     scene.add(root);
+    addMirrors();
+    if (!LITE) addGrass();
     $("loading").hidden = true;
     $("intro").hidden = false;
     setMode("overview");
@@ -389,7 +406,10 @@ async function boot() {
 function fadeOut(m, r0, r1) {
   const c = P(45, 17.5);
   m.transparent = true;
+  m.customProgramCacheKey = () => "fade" + r0;
+  m.userData.fades = true;
   m.onBeforeCompile = (sh) => {
+    if (m.userData.patch) m.userData.patch(sh);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vFadeWorld;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvFadeWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -406,9 +426,9 @@ function addOuterLawn(map) {
   outerLawn = true;
   const t = map.clone();
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(420 / 0.61, 420 / 0.61);
+  t.repeat.set(420 / 2, 420 / 2);
   t.needsUpdate = true;
-  const mat = new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.0, 1.0, 0.95) });
+  const mat = new THREE.MeshBasicMaterial({ map: t, color: LAWN });
   fadeOut(mat, 70, 175);
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), mat);
   lawn.rotation.x = -Math.PI / 2;
@@ -416,6 +436,118 @@ function addOuterLawn(map) {
   lawn.position.set(c.x, -0.5 * F - 0.03, c.z);
   lawn.renderOrder = -1;
   scene.add(lawn);
+}
+// ------------------------------------------------------------ room reflections, mirrors, grass
+// Every room gets its own reflection capture. Surfaces use the capture of the room you are standing in,
+// corrected for the room's walls, so floors, counters and steel reflect what is really around them.
+const OUTDOOR = /^(LM_shell|LM_site|LM_plants)$/;
+const outMats = new Set(), roomMats = new Set();
+const box3 = (r, z0, z1) => new THREE.Box3().setFromPoints([P(r[0], r[2], z0), P(r[1], r[3], z1)]);
+const uMin = { value: new THREE.Vector3() }, uMax = { value: new THREE.Vector3() }, uAt = { value: new THREE.Vector3() };
+function reflective(m) {
+  if (m.userData.patch) return;
+  const indoor = roomMats.has(m);
+  m.userData.patch = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps
+      .replace("iblIrradiance += getIBLIrradiance( geometryNormal );", "")              // the light map already has the diffuse light
+      + "\n#ifdef USE_LIGHTMAP\nradiance *= clamp(dot(irradiance, vec3(0.333)) * 1.3, 0.12, 1.0);\n#endif\n");
+    if (!indoor) return;
+    Object.assign(sh.uniforms, { uMin, uMax, uAt });
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRoom;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvRoom = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRoom;\nuniform vec3 uMin, uMax, uAt;")
+      .replace("#include <envmap_physical_pars_fragment>", THREE.ShaderChunk.envmap_physical_pars_fragment.replace(
+        "vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );",
+        `if (all(greaterThan(vRoom, uMin - 0.3)) && all(lessThan(vRoom, uMax + 0.3))) {
+          vec3 d = normalize(reflectVec) + 1e-5, a = (uMax - vRoom) / d, b = (uMin - vRoom) / d, c = max(a, b);
+          reflectVec = vRoom + d * max(min(min(c.x, c.y), c.z), 0.0) - uAt;
+        }
+        vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );`));
+  };
+  m.onBeforeCompile = m.userData.patch;
+  m.customProgramCacheKey = () => "room" + indoor;
+}
+const probes = new Map();
+const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const cubeCam = new THREE.CubeCamera(0.05, 600, cubeRT);
+const zones = () => [
+  { n: "Outside", at: P(29, 60, 6) }, 
+  ...ROOMS.filter((r) => r.n !== "Front Porch" && r.n !== "Living Room" && r.n !== "Kitchen" && r.n !== "Stairs").map((r) => ({ n: r.n, box: box3(r.r, 0, r.r[0] > 40 ? 12 : 9) })),
+  { n: "Living Room", box: box3([25, 39.25, 0.75, 34.25], 0, 18), at: P(33, 24, 5.4) },
+  { n: "Kitchen", box: box3([21.58, 39.25, 0.75, 34.25], 0, 16), at: P(26, 9.5, 5.2) },
+  { n: "Loft", box: box3(LOFT.r, 10.333, 18), at: P(12, 17, 15) },
+];
+let zoneList = null, zoneNow = "";
+function probeFor(name) {
+  zoneList ??= zones();
+  const alias = { Stairs: "Living Room", "Front Porch": "Outside" }[name] || name;
+  const z = zoneList.find((q) => q.n === alias) || zoneList[0];
+  if (!probes.has(z.n)) {
+    const at = z.at || z.box.getCenter(new THREE.Vector3());
+    cubeCam.position.copy(at);
+    const hid = mirrors.filter((q) => q.visible);
+    hid.forEach((q) => { q.visible = false; });
+    ring.visible = false;
+    cubeCam.update(renderer, scene);
+    hid.forEach((q) => { q.visible = true; });
+    probes.set(z.n, { tex: pmrem.fromCubemap(cubeRT.texture).texture, at, box: z.box });
+  }
+  return probes.get(z.n);
+}
+function useZone(name) {
+  if (name === zoneNow || !collider) return;
+  zoneNow = name;
+  const p = probeFor(name);
+  for (const m of roomMats) { if (!m.envMap) m.needsUpdate = true; m.envMap = p.tex; }
+  uAt.value.copy(p.at);
+  if (p.box) { uMin.value.copy(p.box.min); uMax.value.copy(p.box.max); } else { uMin.value.setScalar(1e6); uMax.value.setScalar(-1e6); }
+}
+const mirrors = [];
+function addMirrors() {
+  const S = LITE ? 512 : 1024;
+  for (const [x, fy, w, z0, z1, ry] of [[18.19, 16.24, 5.18, 4.1, 6.9, Math.PI], [21.02, 22.5, 2.4, 4.1, 6.9, -Math.PI / 2], [52.46, 28.5, 1.8, 4.0, 6.8, Math.PI / 2]]) {
+    const q = new Reflector(new THREE.PlaneGeometry(w * F, (z1 - z0) * F), { textureWidth: S, textureHeight: Math.round(S * 0.6), clipBias: 0.001, multisample: LITE ? 0 : 4, color: 0x7b7d7d });
+    q.position.copy(P(x, fy, (z0 + z1) / 2));
+    q.rotation.y = ry;
+    scene.add(q);
+    mirrors.push(q);
+  }
+}
+// Real grass blades around the house, shaded where the building blocks the sun.
+let grass = null;
+function addGrass() {
+  const blades = 7, pts = [], cols = [];
+  for (let i = 0; i < blades; i++) {
+    const a = (i / blades) * 6.283 + i, r = 0.035 * (i % 3), h = 0.055 + 0.035 * ((i * 7) % 5) / 5, lx = Math.cos(a), lz = Math.sin(a);
+    const bx = lx * r, bz = lz * r, w = 0.0045;
+    pts.push(bx - lz * w, 0, bz + lx * w, bx + lz * w, 0, bz - lx * w, bx + lx * 0.035, h, bz + lz * 0.035);
+    cols.push(0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 1.25, 1.25, 1.1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  const N = 42000, mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), N);
+  const hard = [[-0.3, 40.3, -0.3, 45.8], [-3.4, 0, 0, 35], [39.9, 51.7, 2.5, 18.2], [51.4, 90, -0.3, 38.4], [27.2, 31.6, 43, 96], [51.8, 92.2, -170, 0]];
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  let seed = 7, k = 0;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let tries = 0; k < N && tries < N * 4; tries++) {
+    const d = Math.pow(rnd(), 1.5) * 62, side = rnd() * 6.283;                       // thicker near the house
+    const x = 46 + Math.cos(side) * (46 * Math.min(1, 1.25 * rnd() + 0.2) + d), fy = 22 + Math.sin(side) * (24 + d * 0.9);
+    if (hard.some((r) => x > r[0] && x < r[1] && fy > r[2] && fy < r[3])) continue;
+    const p = P(x, fy, -0.5);
+    ray.set(p.clone().setY(p.y + 0.1), SUN); ray.far = 40;
+    const lit = ray.intersectObject(collider).length ? 0.36 : 1, s = 0.7 + rnd() * 0.8, v = 0.8 + rnd() * 0.4;
+    M.compose(p, q.setFromAxisAngle(up, rnd() * 6.283), new THREE.Vector3(s, s, s));
+    mesh.setMatrixAt(k, M);
+    mesh.setColorAt(k, c.setRGB(0.1263 * v * LAWN.r * lit, 0.1918 * LAWN.g * v * lit, 0.0378 * LAWN.b * v * lit));
+    k++;
+  }
+  mesh.count = k;
+  mesh.frustumCulled = false;
+  mesh.raycast = () => {};
+  grass = mesh;
+  scene.add(mesh);
 }
 function groupOf(o) {
   for (let p = o; p; p = p.parent) {
@@ -428,7 +560,7 @@ boot().catch((e) => { $("loadMsg").textContent = "The 3D model didn't load. Refr
 
 // ------------------------------------------------------------ outside view (orbit)
 const orbit = new OrbitControls(camera, canvas);
-const OUT_TARGET = P(46, 16, 6), OUT_CAM = P(-6, 112, 22);
+const OUT_TARGET = P(43, 24, 8), OUT_CAM = P(4, 93, 10);
 orbit.target.copy(OUT_TARGET);
 orbit.enableDamping = true;
 orbit.maxPolarAngle = Math.PI * 0.47;
@@ -469,6 +601,7 @@ function setMode(m) {
   if (m !== "overview") $("intro").hidden = true;
   if (SOFTWARE && m !== "overview" && !gpuNoteDismissed) setTimeout(() => { if (!gpuNoteDismissed) $("gpuNote").hidden = false; }, 1200);
   if (m === "overview") {
+    useZone("Outside");
     stopTourTimer();
     camera.position.copy(OUT_CAM);
     orbit.target.copy(OUT_TARGET);
@@ -780,6 +913,7 @@ function roomAt(v) {
 let lastRoom = "";
 function updateRoomLabel() {
   const r = roomAt(pos);
+  useZone(r);
   if (r !== lastRoom) { lastRoom = r; $("roomName").textContent = r; renderChips(r); }
 }
 
@@ -833,12 +967,38 @@ mini.addEventListener("click", (e) => {
   goTo({ n: "", p: [x, fy], z: onLoft ? 10.333 : 0, yaw: mode !== "overview" ? yaw : 0 });
 });
 
-window.__walk = { get pos() { return pos; }, set yaw(v) { yaw = v; }, goTo, place, step: updateWalk, render: () => renderer.render(scene, camera), setTarget: (v) => { autoTarget = v; } };   // console hook for testing
+window.__walk = { get pos() { return pos; }, set yaw(v) { yaw = v; }, goTo, place, step: updateWalk, render: draw, scene, camera, renderer, probes, orbit, setTarget: (v) => { autoTarget = v; } };   // console hook for testing
 
 // ------------------------------------------------------------ loop
+const composer = LITE ? null : new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+if (composer) {
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.1, 0.45, 1.6));
+  composer.addPass(new OutputPass());
+}
+let warm = 0, seenAt = 0;
+const EXPOSURE_IN = 1.5, EXPOSURE_OUT = 1.05;
+function draw() {
+  // Like an eye: bright outside, opening up indoors.
+  const now = performance.now(), want = zoneNow === "Outside" || zoneNow === "Front Porch" || !zoneNow ? EXPOSURE_OUT : EXPOSURE_IN;
+  renderer.toneMappingExposure += (want - renderer.toneMappingExposure) * Math.min(1, (now - seenAt) / 350);
+  seenAt = now;
+  if (grass) grass.visible = mode !== "overview";                                      // single blades only read up close
+
+  if (collider && !probes.has("Outside")) {
+    const p = probeFor("Outside");
+    for (const m of outMats) { m.envMap = p.tex; m.needsUpdate = true; }
+    useZone("Outside");
+  } else if (collider && zoneList && ++warm % 20 === 0) {                              // capture one more room whenever we have a moment
+    const z = zoneList.find((q) => !probes.has(q.n));
+    if (z) probeFor(z.n);
+  }
+  if (composer) composer.render(); else renderer.render(scene, camera);
+}
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false);
+  if (composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); }
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -873,7 +1033,7 @@ renderer.setAnimationLoop(() => {
     updateWalk(dt);
   }
   if (mode === "tour") $("tBar").style.width = tourPlaying ? Math.min(100, (performance.now() - tourStart) / TOUR_MS * 100) + "%" : "0%";
-  renderer.render(scene, camera);
+  draw();
   if ((mapTick = (mapTick + 1) % 3) === 0) drawMap();
 });
 </script>

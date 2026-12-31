@@ -24,8 +24,8 @@ preset on **Other** and deploy. Every push to `main` redeploys.
 | File | What it is |
 | --- | --- |
 | `index.html` | The viewer (three.js 0.165, loaded from jsDelivr) |
-| `m/<build>/mehnert.json` | glTF scene with its meshopt-compressed geometry inlined |
-| `m/<build>/lm_*.jpg` | Lighting baked in Cycles (lightmaps), one per area |
+| `m/<build>/mehnert.gltf`, `.bin` | glTF scene with meshopt-compressed geometry |
+| `m/<build>/lm_*.jpg` | Lighting baked in Cycles (lightmaps), one per area; `_s` versions are for phones |
 | `m/<build>/*.jpg, *.png` | Material and furniture textures |
 | `m/<build>/sky.jpg` | Sky background |
 | `m/<build>/bake.json` | Lightmap exposure and sky rotation the viewer reads |
@@ -35,10 +35,9 @@ preset on **Other** and deploy. Every push to `main` redeploys.
 You need Blender 5.2 or newer and an NVIDIA GPU for the bake (a CPU works, just slower).
 
 ```bash
-python blender/ph_download.py ph_assets     # CC0 furniture, textures and sky from polyhaven.com
-python blender/make_textures.py             # procedural textures (already committed in blender/tex)
-blender -b --factory-startup --python blender/bake.py -- 512 1.0
-python blender/package.py
+python blender/ph_download_v2.py            # CC0 furniture and sky from polyhaven.com (textures are committed)
+blender -b --factory-startup --python blender/bake_v2.py -- 384 1    # about 8 minutes on an RTX 4080 SUPER
+python blender/package_v2.py model          # copies the build to public/m/<hash>/ and points index.html at it
 ```
 
 `bake.py` builds the house from the plan dimensions in `model.py`, places the

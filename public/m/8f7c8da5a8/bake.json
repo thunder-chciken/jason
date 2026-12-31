@@ -1,0 +1,101 @@
+{
+ "sky_rotation_deg": 85.63192063679443,
+ "sun_u": 0.6004638671875,
+ "sun_dir": [
+  -0.4368527829647064,
+  -0.7046012878417969,
+  0.5591928958892822
+ ],
+ "sun_elevation_deg": 34.0,
+ "exposure": 3.5,
+ "groups": {
+  "LM_house": {
+   "file": "lm_LM_house.jpg",
+   "size": 4096,
+   "mean": [
+    0.245,
+    0.215,
+    0.177
+   ],
+   "p99": 1.4,
+   "coverage": 0.83
+  },
+  "LM_millwork": {
+   "file": "lm_LM_millwork.jpg",
+   "size": 4096,
+   "mean": [
+    0.27,
+    0.245,
+    0.208
+   ],
+   "p99": 2.21,
+   "coverage": 0.62
+  },
+  "LM_studio": {
+   "file": "lm_LM_studio.jpg",
+   "size": 2048,
+   "mean": [
+    0.313,
+    0.305,
+    0.273
+   ],
+   "p99": 1.72,
+   "coverage": 0.84
+  },
+  "LM_fitout": {
+   "file": "lm_LM_fitout.jpg",
+   "size": 2048,
+   "mean": [
+    0.22,
+    0.227,
+    0.214
+   ],
+   "p99": 1.99,
+   "coverage": 0.66
+  },
+  "LM_shell": {
+   "file": "lm_LM_shell.jpg",
+   "size": 4096,
+   "mean": [
+    0.343,
+    0.369,
+    0.37
+   ],
+   "p99": 2.01,
+   "coverage": 0.85
+  },
+  "LM_furn": {
+   "file": "lm_LM_furn.jpg",
+   "size": 4096,
+   "mean": [
+    0.276,
+    0.259,
+    0.231
+   ],
+   "p99": 2.1,
+   "coverage": 0.39
+  },
+  "LM_plants": {
+   "file": "lm_LM_plants.jpg",
+   "size": 2048,
+   "mean": [
+    0.586,
+    0.612,
+    0.591
+   ],
+   "p99": 2.49,
+   "coverage": 0.42
+  },
+  "LM_site": {
+   "file": "lm_LM_site.jpg",
+   "size": 4096,
+   "mean": [
+    1.321,
+    1.53,
+    1.714
+   ],
+   "p99": 1.85,
+   "coverage": 0.93
+  }
+ }
+}
