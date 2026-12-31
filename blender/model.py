@@ -443,7 +443,6 @@ drapes("x", 32.4, 36.9, 2, 7, 0.75, 1)
 drapes("x", 4.0, 8.5, 2, 7, 0.75, 1)
 drapes("x", 3.6, 8.0, 2, 7, 34.25, -1)
 drapes("y", 5.5, 9.9, 2, 7, 0.75, 1)
-picture("e", 23.0, 25.6, 10.3, 3.6, 6.6, "art3")
 box("black", 38.95, 39.2, 23.55, 28.25, 4.15, 6.95, False)      # 65-inch TV, wall mounted
 box("screen", 38.93, 38.95, 23.62, 28.18, 4.22, 6.88, False)
 pcyl("colonly", 38.3, 31.8, 0, 2.8, 1.1, 8)                   # potted plant footprint
@@ -459,6 +458,7 @@ picture("w", 2.3, 5.3, 14.8, 3.9, 7.0, "art1")
 rug("rug", 2.2, 9.4, 25.6, 31.4, 0.02)
 picture("w", 26.0, 28.6, 14.7, 3.6, 6.6, "art2")  # dresser
 bed(2.9, 8.5, 22.75, 29.6, "n")                   # bedroom 2: queen, head on north
+picture("s", 4.6, 6.8, 22.55, 4.95, 7.55, "art3")  # above the bed
 nightstand(0.95, 2.45, 22.75, 24.1, "s")
 nightstand(8.95, 10.25, 22.75, 24.1, "s")
 for (x0, x1, fy0, fy1) in ((0.8, 9.9, 16.7, 18.2), (15.3, 21.0, 32.6, 34.2)):   # closet shelves
@@ -490,6 +490,7 @@ def vanity(x0, x1, fy0, fy1, sinks, mirror_side, face=None):
 
 toilet(16.85, 6.2, "s")
 tub(18.55, 20.95, 5.0, 10.4)
+wall_filler(21.04, 7.7, 2.85)                     # spout and handles on the tiled wall, over the tub
 box("bathtile", 21.04, 21.08, 4.75, 11.0, 0.04, 8.9, False)      # tiled tub wall
 box("bathtile", 15.3, 21.08, 4.75, 4.79, 0.04, 8.9, False)
 vanity_light("x", 16.0, 20.4, 16.3, 7.35, -1)

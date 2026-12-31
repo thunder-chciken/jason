@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stage import *
 A = sys.argv[sys.argv.index("--") + 1:]; OUT = A[0]; NAMES = A[1:]
 V = {"porch": (29.3, 42.6, 0, .12, -.05), "living": (37.6, 33.2, 0, .62, -.06), "living2": (27.3, 20.0, 0, -2.2, -.1), "kitchen": (37.3, 16, 0, 1.0, -.06), "master": (13.2, 14.6, 0, 1.0, -.08),
-     "mbath": (16.5, 13.9, 0, -.3, -.2), "mbath2": (17.4, 8.6, 0, 3.0, -.12), "bed2": (12.4, 31.8, 0, .95, -.1), "hbath": (16.1, 23.4, 0, -2.45, -.15), "loft": (18.5, 14.5, 10.333, .85, -.1),
+     "mbath": (16.5, 13.9, 0, -.3, -.2), "tub": (17.2, 10.6, 0, -.95, -.5), "mbath2": (17.4, 8.6, 0, 3.0, -.12), "bed2": (12.4, 31.8, 0, .95, -.1), "hbath": (16.1, 23.4, 0, -2.45, -.15), "loft": (18.5, 14.5, 10.333, .85, -.1),
      "breeze": (44.8, 16.0, 0, .1, -.05), "studio": (62, 30.5, 0, .25, -.05), "garage": (86.5, 30.5, 0, .5, -.08), "out": (-6, 112, 16, -.55, -.1), "outnear": (12, 74, 1, -.42, .02), "front": (45, 98, 2, .05, .02), "bed_s": (62, 52, 0, 0, -.1), "over": (19.5, 28, 10.333, -.75, -.25), "loft2": (4, 31, 10.333, -.6, -.1)}
 s = build(); lights(s); gpu(s, 96); s.cycles.use_denoising = True
 s.render.resolution_x, s.render.resolution_y = 800, 500; s.view_settings.view_transform = "AgX"; s.view_settings.exposure = .55

@@ -112,15 +112,22 @@ def toilet(x, fy, facing):
 
 
 def tub(x0, x1, fy0, fy1):
-    """Freestanding soaking tub with a floor filler."""
+    """Freestanding soaking tub."""
     box("colonly", x0, x1, fy0, fy1, 0, 2.0)
     cx, cf, hx, hf = (x0 + x1) / 2, (fy0 + fy1) / 2, (x1 - x0) / 2, (fy1 - fy0) / 2
     P = [(.82, 0), (.86, .06), (.9, .8), (.97, 1.7), (1, 1.88), (1, 1.95), (.985, 1.98), (.95, 1.98), (.93, 1.94), (.88, 1.5), (.8, .7), (.7, .42), (.3, .36)]
     loft("porcelain", [ring(cx, cf, hx * (1 - (1 - s) * 1.6), hf * s, z, 48, 2.6) for (s, z) in P])
-    fx, ff = x0 - .28, fy1 - 1.3
-    lathe("black", fx, ff, [(.16, .04), (.16, .07), (.045, .08), (.045, 3.0)], 12)
-    rbox("black", fx - .04, fx + .72, ff - .04, ff + .04, 2.92, 3.0, .03)
-    rbox("black", fx + .64, fx + .72, ff - .04, ff + .04, 2.7, 3.0, .03)
+
+
+def wall_filler(x, fy, z, reach=.8):
+    """Wall-mounted tub spout with two handles, on a wall whose face is at x; the room is on the -x side."""
+    def rod(pts, f, n=16):   # (distance out from the wall, radius)
+        loft("black", [[(x - d, Y(f) + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)] for (d, r) in pts])
+    rod([(-.01, .15), (.04, .15), (.05, .05), (reach, .05)], fy)
+    lathe("black", x - reach + .05, fy, [(.05, z - .2), (.05, z + .049)], 16)
+    for f in (fy - .55, fy + .55):
+        rod([(-.01, .12), (.04, .12), (.05, .045), (.2, .045), (.2, .07), (.27, .07)], f)
+        rbox("black", x - .26, x - .21, f - .17, f + .17, z - .025, z + .025, .02)
 
 
 def vessel_sink(x, fy, z):
